@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hệ thống Giám sát MBA 3 Pha - EPU v2.3</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0b1220; --surface:#0f172a; --card:#0e1626; --text:#e5e7eb; --muted:#93a4b8;
+      --primary:#22c55e; --accent:#38bdf8; --warn:#f59e0b; --danger:#ef4444; --ok:#34d399;
+      --ring:rgba(255,255,255,.08); --border:rgba(255,255,255,.08); --shadow:0 12px 32px rgba(0,0,0,.25);
+      --radius:16px; --gap:16px;
+      --seriesA:#60a5fa; --seriesB:#34d399; --seriesC:#fbbf24;
+      --navW:240px; --navWc:72px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%; font-family: 'Inter', sans-serif;}
+    body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial}
+
+    /* Login Styles */
+    .login-container {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 40px;
+      max-width: 400px;
+      width: 100%;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    }
+    .login-input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #e1e5e9;
+      border-radius: 12px;
+      background: white;
+      color: #2d3748;
+      margin-bottom: 16px;
+      transition: all 0.3s ease;
+    }
+    .login-input:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    .login-btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .login-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+    }
+
+    /* Dashboard Styles */
+    .sidenav{position:fixed;left:0;top:0;bottom:0;width:var(--navW);background:#122038;border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:30;transition:width .2s ease, transform .2s ease}
+    .sidenav .logo-row{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid var(--border);font-weight:800}
+    .sidenav .logo-sm{width:28px;height:28px;border-radius:8px;background:conic-gradient(from 0deg,#22d3ee,#22c55e);box-shadow:var(--shadow)}
+    .sidenav .menu{padding:8px 8px}
+    .navlink{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;margin:6px 4px;color:var(--text);text-decoration:none;user-select:none;cursor:pointer}
+    .navlink:hover{background:rgba(255,255,255,.06)}
+    .navlink.active{background:rgba(56,189,248,.15);outline:1px solid rgba(56,189,248,.25)}
+    .navlink .icon{width:22px;text-align:center;opacity:.9}
+    .sidenav .spacer{flex:1}
+    .sidenav .me{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--border)}
+    .sidenav .avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(180deg,#64748b,#475569)}
+    .sidenav .info .name{font-weight:700}
+    .sidenav .info .status{font-size:12px;color:#a7bacf;display:flex;align-items:center;gap:6px}
+    .sidenav .info .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+
+    body.nav-collapsed .sidenav{width:var(--navWc)}
+    body.nav-collapsed .sidenav .text{display:none}
+
+    .with-nav{margin-left:var(--navW);transition:margin-left .2s ease}
+    body.nav-collapsed .with-nav{margin-left:var(--navWc)}
+
+    header{position:sticky;top:0;z-index:20;backdrop-filter:blur(8px);background:linear-gradient(180deg, rgba(11,18,32,.86), rgba(11,18,32,.55) 60%, transparent);}    
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--border)}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800}
+    .logo{width:34px;height:34px;border-radius:10px;background:conic-gradient(from 0deg, #22d3ee, #22c55e);box-shadow:var(--shadow)}
+    .actions{display:flex;align-items:center;gap:10px}
+    .btn{display:inline-flex;align-items:center;gap:8px;border:none;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer}
+    .btn.primary{background:var(--primary);color:#052016}
+    .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+
+    .container{max-width:1280px;margin:0 auto;padding:20px}
+
+    .panel{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:14px 16px;margin:14px 0}
+    .filters{display:grid;grid-template-columns:1.5fr repeat(4,1fr) auto;gap:12px}
+    .input, select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:#0b121e;color:var(--text)}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin:14px 0}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px;box-shadow:var(--shadow);position:relative}
+    .card.pinned{outline:1px dashed rgba(234,179,8,.35)}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .title{font-weight:800}
+    .tag{font-size:12px;font-weight:800;border-radius:999px;padding:4px 8px;color:#04130c;background:var(--ok)}
+    .tag.busy{background:var(--warn);color:#221600}
+    .tag.alert{background:var(--danger);color:#1e0303}
+    .tag.error{background:var(--danger);color:#fff;box-shadow:0 0 0 2px rgba(239,68,68,.25)}
+    .muted{color:var(--muted)}
+
+    .pin-btn{font-size:16px;line-height:1;background:transparent;border:1px solid var(--border);color:var(--muted);padding:6px 8px;border-radius:10px;cursor:pointer}
+    .pin-btn.active{background:rgba(234,179,8,.16);color:#fde68a;border-color:rgba(234,179,8,.35)}
+
+    .kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+    .kv .box{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:12px;padding:8px}
+    .kv .key{font-size:11px;color:var(--muted)}
+    .kv .val{font-weight:800}
+    .bar{height:8px;background:rgba(255,255,255,.08);border-radius:10px;overflow:hidden}
+    .bar > span{display:block;height:100%;background:var(--accent)}
+
+    .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .pill{font-size:12px;color:var(--muted);padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--border)}
+
+    .spark{width:100%;height:48px;border-radius:10px;background:rgba(255,255,255,.03);border:1px dashed var(--border)}
+
+    dialog{border:none;border-radius:18px;padding:0;background:transparent}
+    dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(2px)}
+    .modal{background:var(--surface);border:1px solid var(--border);border-radius:18px;max-width:1100px}
+    .modal header{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--border)}
+    .modal .content{padding:18px}
+
+    .charts{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+    canvas.chart{width:100%;height:160px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:14px}
+
+    .kv6{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:10px 0}
+
+    footer{margin:20px 0;color:var(--muted);text-align:center}
+
+    .admin-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      margin: 20px 0;
+    }
+
+    .user-list {
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .user-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin: 8px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    @media (max-width: 1100px){
+      .filters{grid-template-columns:1fr 1fr}
+      .charts{grid-template-columns:1fr}
+      .kv6{grid-template-columns:repeat(3,1fr)}
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- Login Screen -->
+  <div id="login-screen" class="login-container">
+    <div class="login-card">
+      <div class="text-center mb-8">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+          <span class="text-white text-2xl font-bold">⚡</span>
+        </div>
+        <h1 class="text-2xl font-bold text-gray-800 mb-2">Hệ thống Giám sát TBA</h1>
+        <p class="text-gray-600">EPU Beta - Đăng nhập hệ thống</p>
+      </div>
+      
+      <form id="login-form">
+        <input type="text" id="username" placeholder="Tên đăng nhập" class="login-input" required>
+        <input type="password" id="password" placeholder="Mật khẩu" class="login-input" required>
+        <button type="submit" class="login-btn">Đăng nhập</button>
+      </form>
+      
+      <div id="error-message" class="hidden mt-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded-lg text-sm text-center">
+        Thông tin đăng nhập không chính xác
+      </div>
+      
+      <div class="mt-6 text-center text-sm text-gray-500">
+        <p>Demo: admin / password123</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Dashboard -->
+  <div id="dashboard-screen" class="hidden">
+    <!-- Left Sidebar -->
+    <aside class="sidenav" aria-label="Main navigation">
+      <div class="logo-row"><div class="logo-sm"></div><span class="text">EPU_LOGO</span></div>
+      <nav class="menu">
+        <a class="navlink active" data-id="dashboard"><span class="icon">📊</span><span class="text">Dashboard</span></a>
+        <a class="navlink" data-id="admin"><span class="icon">👥</span><span class="text">Quản lý User</span></a>
+        <a class="navlink" data-id="settings"><span class="icon">⚙️</span><span class="text">Cài đặt</span></a>
+      </nav>
+      <div class="spacer"></div>
+      <div class="me">
+        <div class="avatar"></div>
+        <div class="info">
+          <div class="name" id="current-user">admin</div>
+          <div class="status"><span class="dot"></span>Online</div>
+        </div>
+      </div>
+    </aside>
+
+    <header class="with-nav">
+      <div class="topbar container">
+        <div class="brand"><div class="logo"></div> <span>Transformer Monitor</span></div>
+        <div class="actions">
+          <button class="btn ghost" id="toggleNav" title="Thu gọn/hiện menu">☰</button>
+          <button class="btn ghost" id="toggleLight">🌙 / 🌞</button>
+          <button class="btn ghost" id="logout-btn">Đăng xuất</button>
+          <button class="btn primary" id="addFake">Thêm máy (demo)</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container with-nav">
+      <!-- Dashboard Content -->
+      <div id="dashboard-content">
+        <section class="panel">
+          <div class="filters">
+            <input id="q" class="input" placeholder="Tìm theo tên hoặc vị trí..." />
+            <select id="status">
+              <option value="">Tất cả trạng thái</option>
+              <option value="ok">OK</option>
+              <option value="busy">BUSY</option>
+              <option value="alert">ALERT</option>
+              <option value="error">ERROR</option>
+            </select>
+            <select id="sort">
+              <option value="load">Tải (%)</option>
+              <option value="temp">Nhiệt độ máy</option>
+              <option value="power">Công suất (kW)</option>
+              <option value="voltage">Điện áp (V)</option>
+              <option value="vibration">Độ rung (mm/s)</option>
+            </select>
+            <select id="phase">
+              <option value="">Tất cả pha</option>
+              <option value="A">Pha A cao</option>
+              <option value="B">Pha B cao</option>
+              <option value="C">Pha C cao</option>
+            </select>
+            <button class="btn primary" id="apply">Lọc</button>
+          </div>
+        </section>
+
+        <section class="grid" id="grid"></section>
+      </div>
+
+      <!-- Admin Content -->
+      <div id="admin-content" class="hidden">
+        <div class="admin-panel">
+          <h2 class="text-2xl font-bold mb-6">Quản lý Người dùng</h2>
+          
+          <div class="panel mb-6">
+            <h3 class="text-lg font-semibold mb-4">Thêm người dùng mới</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+              <input type="text" id="new-user-name" placeholder="Tên" class="input">
+              <input type="email" id="new-user-email" placeholder="Email" class="input">
+              <input type="text" id="new-user-role" placeholder="Vai trò" class="input">
+            </div>
+            <button class="btn primary" id="add-user-btn">Thêm người dùng</button>
+          </div>
+
+          <div class="panel">
+            <h3 class="text-lg font-semibold mb-4">Danh sách người dùng</h3>
+            <div id="user-list" class="user-list">
+              <div class="text-center text-gray-500 p-8">Chưa có người dùng nào...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modals -->
+  <dialog id="details">
+    <div class="modal">
+      <header>
+        <div>
+          <div style="font-weight:800" id="dName">Tên MBA</div>
+          <div class="muted" id="dLocation">Vị trí</div>
+        </div>
+        <button class="btn ghost" onclick="closeDetails()">Đóng</button>
+      </header>
+      <div class="content">
+        <div class="meta" id="dMeta"></div>
+        <div class="kv6" id="phaseKVF"></div>
+        <div class="charts">
+          <canvas class="chart" id="chPower" width="520" height="160"></canvas>
+          <canvas class="chart" id="chTemp"  width="520" height="160"></canvas>
+          <canvas class="chart" id="chOil"   width="520" height="160"></canvas>
+          <canvas class="chart" id="chVolt"  width="520" height="160"></canvas>
+          <canvas class="chart" id="chPhaseV" width="520" height="160"></canvas>
+          <canvas class="chart" id="chPhaseF" width="520" height="160"></canvas>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <footer class="with-nav">© 2025 – Dashboard theo dõi nhiều Máy Biến Áp 3 pha. v2.3 tích hợp **Admin Panel** + **Demo System**.</footer>
+
+  <script>
+    // ====== Authentication System ======
+    const AUTH_USERS = {
+      'admin': { password: 'password123', name: 'Administrator', role: 'admin' },
+      'user': { password: 'user123', name: 'User', role: 'user' }
+    };
+
+    let currentUser = null;
+    let isLoggedIn = false;
+
+    const loginScreen = document.getElementById('login-screen');
+    const dashboardScreen = document.getElementById('dashboard-screen');
+    const loginForm = document.getElementById('login-form');
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+    const errorMessage = document.getElementById('error-message');
+    const logoutBtn = document.getElementById('logout-btn');
+    const currentUserDisplay = document.getElementById('current-user');
+
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const username = usernameInput.value.trim();
+      const password = passwordInput.value.trim();
+      
+      if (AUTH_USERS[username] && AUTH_USERS[username].password === password) {
+        currentUser = { username, ...AUTH_USERS[username] };
+        isLoggedIn = true;
+        currentUserDisplay.textContent = currentUser.name;
+        loginScreen.classList.add('hidden');
+        dashboardScreen.classList.remove('hidden');
+        errorMessage.classList.add('hidden');
+        
+        // Initialize dashboard
+        initializeDashboard();
+      } else {
+        errorMessage.classList.remove('hidden');
+      }
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      isLoggedIn = false;
+      currentUser = null;
+      loginScreen.classList.remove('hidden');
+      dashboardScreen.classList.add('hidden');
+      usernameInput.value = '';
+      passwordInput.value = '';
+    });
+
+    // ====== Navigation System ======
+    const dashboardContent = document.getElementById('dashboard-content');
+    const adminContent = document.getElementById('admin-content');
+    const navLinks = document.querySelectorAll('.navlink');
+
+    navLinks.forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const targetId = link.dataset.id;
+        
+        // Update active state
+        navLinks.forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+        
+        // Show/hide content
+        if (targetId === 'dashboard') {
+          dashboardContent.classList.remove('hidden');
+          adminContent.classList.add('hidden');
+        } else if (targetId === 'admin') {
+          dashboardContent.classList.add('hidden');
+          adminContent.classList.remove('hidden');
+          renderUserList();
+        } else {
+          dashboardContent.classList.add('hidden');
+          adminContent.classList.add('hidden');
+        }
+      });
+    });
+
+    // ====== Sidebar state ======
+    const NAV_KEY='navCollapsed';
+    function setNavCollapsed(c){ 
+      document.body.classList.toggle('nav-collapsed', !!c); 
+      if (typeof Storage !== 'undefined') {
+        localStorage.setItem(NAV_KEY, c?'1':'0'); 
+      }
+    }
+    
+    document.getElementById('toggleNav').addEventListener('click',()=> 
+      setNavCollapsed(!document.body.classList.contains('nav-collapsed'))
+    );
+    
+    if (typeof Storage !== 'undefined') {
+      setNavCollapsed(localStorage.getItem(NAV_KEY)==='1');
+    }
+
+    // ====== User Management System ======
+    let users = [
+      { id: 1, name: 'Nguyễn Văn A', email: 'a@example.com', role: 'Kỹ thuật viên', password: 'demo123' },
+      { id: 2, name: 'Trần Thị B', email: 'b@example.com', role: 'Quản lý', password: 'demo456' }
+    ];
+    let nextUserId = 3;
+
+    const newUserNameInput = document.getElementById('new-user-name');
+    const newUserEmailInput = document.getElementById('new-user-email');
+    const newUserRoleInput = document.getElementById('new-user-role');
+    const addUserBtn = document.getElementById('add-user-btn');
+    const userListDiv = document.getElementById('user-list');
+
+    addUserBtn.addEventListener('click', () => {
+      const name = newUserNameInput.value.trim();
+      const email = newUserEmailInput.value.trim();
+      const role = newUserRoleInput.value.trim();
+      
+      if (!name || !email || !role) {
+        alert('Vui lòng điền đầy đủ thông tin');
+        return;
+      }
+      
+      users.push({
+        id: nextUserId++,
+        name,
+        email,
+        role,
+        password: 'temp' + Math.random().toString(36).substr(2, 6)
+      });
+      
+      newUserNameInput.value = '';
+      newUserEmailInput.value = '';
+      newUserRoleInput.value = '';
+      
+      renderUserList();
+    });
+
+    function renderUserList() {
+      userListDiv.innerHTML = '';
+      
+      if (users.length === 0) {
+        userListDiv.innerHTML = '<div class="text-center text-gray-500 p-8">Chưa có người dùng nào...</div>';
+        return;
+      }
+
+      users.forEach(user => {
+        const userItem = document.createElement('div');
+        userItem.className = 'user-item';
+        userItem.innerHTML = `
+          <div>
+            <div class="font-semibold">${user.name}</div>
+            <div class="text-sm muted">Email: ${user.email}</div>
+            <div class="text-sm muted">Vai trò: ${user.role}</div>
+            <div class="text-sm muted">Password: ${user.password}</div>
+          </div>
+          <div class="flex gap-2">
+            <button class="btn ghost" onclick="editUser(${user.id})">Sửa</button>
+            <button class="btn ghost" style="background: var(--danger); color: white;" onclick="deleteUser(${user.id})">Xóa</button>
+          </div>
+        `;
+        userListDiv.appendChild(userItem);
+      });
+    }
+
+    window.editUser = (id) => {
+      const user = users.find(u => u.id === id);
+      if (user) {
+        const newName = prompt('Tên mới:', user.name);
+        const newEmail = prompt('Email mới:', user.email);
+        const newRole = prompt('Vai trò mới:', user.role);
+        
+        if (newName && newEmail && newRole) {
+          user.name = newName;
+          user.email = newEmail;
+          user.role = newRole;
+          renderUserList();
+        }
+      }
+    };
+
+    window.deleteUser = (id) => {
+      if (confirm('Bạn có chắc muốn xóa người dùng này?')) {
+        users = users.filter(u => u.id !== id);
+        renderUserList();
+      }
+    };
+
+    // ====== Dashboard System (Original Code) ======
+    const DEMO_FLAG = Symbol('demo');
+    let transformers = [];
+    let TICK_TIMER = null;
+    let WATCHDOG_TIMER = null;
+    let currentDetailsId = null;
+
+    const N_HISTORY = 60;
+    const STALE_MS = 2000;
+
+    function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+    function rnd(n=1){ return (Math.random()*2-1)*n; }
+    function round1(v){ return Math.round(v*10)/10 }
+    function round(v, d=0){ const k=Math.pow(10,d); return Math.round(v*k)/k }
+
+    function makeTransformer(id, name, location){
+      const vll = 400 + Math.random()*40;
+      const vph = vll / Math.sqrt(3);
+      const ia = 80+Math.random()*40, ib = 80+Math.random()*40, ic = 80+Math.random()*40;
+      const pf = 0.85 + Math.random()*0.1;
+      const pkw = round((vll*Math.sqrt(3)*(ia+ib+ic)/3*pf)/1000,1);
+      const oil = 55+Math.random()*10, core=60+Math.random()*12, amb=30+Math.random()*8;
+      const vib = 1.2 + Math.random()*2.8;
+      const load = clamp(round((pkw/ (250*3))*100,0), 0, 100);
+
+      const hist = {
+        p: Array.from({length:N_HISTORY},()=>pkw+rnd(5)),
+        t: Array.from({length:N_HISTORY},()=>core+rnd(1.5)),
+        o: Array.from({length:N_HISTORY},()=>oil+rnd(1.2)),
+        v: Array.from({length:N_HISTORY},()=>vll+rnd(8)),
+        va: Array.from({length:N_HISTORY},()=>vph+rnd(4)),
+        vb: Array.from({length:N_HISTORY},()=>vph+rnd(4)),
+        vc: Array.from({length:N_HISTORY},()=>vph+rnd(4)),
+        fa: Array.from({length:N_HISTORY},()=>49.9+rnd(.15)),
+        fb: Array.from({length:N_HISTORY},()=>49.9+rnd(.15)),
+        fc: Array.from({length:N_HISTORY},()=>49.9+rnd(.15)),
+        r: Array.from({length:N_HISTORY},()=>vib+rnd(0.3)),
+      };
+
+      return {
+        id, name, location,
+        voltage:{ab:round(vll+rnd(6),0), bc:round(vll+rnd(6),0), ca:round(vll+rnd(6),0), phase:{a:round(vph+rnd(3),0), b:round(vph+rnd(3),0), c:round(vph+rnd(3),0)}},
+        current:{a:round(ia,0), b:round(ib,0), c:round(ic,0)},
+        power:{kw:pkw, kva: round(pkw/pf,1), pf: round1(pf)},
+        temp:{ambient:round1(amb), core:round1(core), oil:round1(oil)},
+        vibration: round1(vib),
+        freq:{a:round1(49.9+rnd(.15)), b:round1(49.9+rnd(.15)), c:round1(49.9+rnd(.15))},
+        load,
+        hist,
+        lastSeen: Date.now(),
+        stale:false,
+        pinned:false,
+      };
+    }
+
+    // PIN logic
+    const pinnedIds = new Set();
+    let pinnedOrder = [];
+
+    function isPinned(id){ return pinnedIds.has(String(id)); }
+    function togglePin(id){ 
+      id=String(id); 
+      if(isPinned(id)){ 
+        pinnedIds.delete(id); 
+        pinnedOrder = pinnedOrder.filter(x=>x!==id);
+      } else { 
+        pinnedIds.add(id); 
+        if(!pinnedOrder.includes(id)) pinnedOrder.push(id);
+      } 
+      render(); 
+    }
+
+    // Rendering
+    const grid = document.getElementById('grid');
+    const q = document.getElementById('q');
+    const selStatus = document.getElementById('status');
+    const selSort = document.getElementById('sort');
+    const selPhase = document.getElementById('phase');
+    
+    if (document.getElementById('apply')) {
+      document.getElementById('apply').addEventListener('click', render);
+    }
+
+    function statusTag(s){
+      if(s==='error') return '<span class="tag error">ERROR</span>';
+      if(s==='alert') return '<span class="tag alert">ALERT</span>';
+      if(s==='busy')  return '<span class="tag busy">BUSY</span>';
+      return '<span class="tag">OK</span>';
+    }
+
+    function card(m){
+      const loadColor = m.load>100? 'var(--danger)': (m.load>90? 'var(--warn)':'var(--accent)');
+      const pinnedCls = isPinned(m.id) ? 'pinned' : '';
+      const pinActive = isPinned(m.id) ? 'active' : '';
+      return `
+      <article class="card ${pinnedCls}" id="t-${m.id}">
+        <div class="row">
+          <div class="row" style="gap:8px">
+            <button class="pin-btn ${pinActive}" data-id="${m.id}" data-act="pin" title="${isPinned(m.id)?'Bỏ ghim':'Ghim lên đầu'}">📌</button>
+            <div class="title">${m.name}</div>
+          </div>
+          ${statusTag(m.status)}
+        </div>
+        <div class="muted">${m.location}</div>
+
+        <div class="kv">
+          <div class="box"><div class="key">Uab (V)</div><div class="val">${m.voltage.ab}</div></div>
+          <div class="box"><div class="key">Ubc (V)</div><div class="val">${m.voltage.bc}</div></div>
+          <div class="box"><div class="key">Uca (V)</div><div class="val">${m.voltage.ca}</div></div>
+          <div class="box"><div class="key">Ia (A)</div><div class="val">${m.current.a}</div></div>
+          <div class="box"><div class="key">Ib (A)</div><div class="val">${m.current.b}</div></div>
+          <div class="box"><div class="key">Ic (A)</div><div class="val">${m.current.c}</div></div>
+          <div class="box"><div class="key">P (kW)</div><div class="val">${m.power.kw}</div></div>
+          <div class="box"><div class="key">S (kVA)</div><div class="val">${m.power.kva}</div></div>
+          <div class="box"><div class="key">PF</div><div class="val">${m.power.pf}</div></div>
+        </div>
+
+        <div style="margin:10px 0 6px 0" class="muted">Mức tải: ${m.load}% ${m.stale?'<span class="pill" style="margin-left:6px;color:#fff;background:rgba(239,68,68,.25);border-color:rgba(239,68,68,.4)">mất tín hiệu</span>':''}</div>
+        <div class="bar"><span style="width:${Math.min(100,m.load)}%; background:${loadColor}"></span></div>
+
+        <div class="meta">
+          <span class="pill">🌡️ Môi trường: ${m.temp.ambient}°C</span>
+          <span class="pill">🔥 Máy: ${m.temp.core}°C</span>
+          <span class="pill">🛢️ Dầu: ${m.temp.oil}°C</span>
+          <span class="pill">📳 Độ rung: ${m.vibration} mm/s</span>
+        </div>
+
+        <canvas class="spark" id="sp-${m.id}" width="400" height="48"></canvas>
+
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn ghost" data-id="${m.id}" data-act="details">Chi tiết</button>
+          <button class="btn ghost" data-id="${m.id}" data-act="freeze">Đóng băng</button>
+        </div>
+      </article>`;
+    }
+
+    function computeStatus(m){
+      if(m.stale) return 'error';
+      if(m.temp.core>95 || m.temp.oil>95 || m.load>100 || m.vibration>7) return 'alert';
+      if(m.temp.core>80 || m.temp.oil>80 || m.load>90 || m.vibration>4) return 'busy';
+      return 'ok';
+    }
+
+    function render(){
+      if (!grid) return;
+      
+      let list = transformers.slice();
+      const text = (q?.value||'').trim().toLowerCase();
+      const st = selStatus?.value || ''; 
+      const ph = selPhase?.value || '';
+      
+      if(text){ list = list.filter(m => (m.name+" "+m.location).toLowerCase().includes(text)); }
+      if(st){ list = list.filter(m => m.status===st); }
+      if(ph){ const key = ph==='A'?'a':ph==='B'?'b':'c'; list = list.sort((x,y)=> y.current[key]-x.current[key]); }
+
+      const sBy = selSort?.value || 'load';
+      const sortRest = (a,b)=>{
+        if(sBy==='temp') return b.temp.core - a.temp.core;
+        if(sBy==='power') return b.power.kw - a.power.kw;
+        if(sBy==='voltage') return (b.voltage.ab+b.voltage.bc+b.voltage.ca) - (a.voltage.ab+a.voltage.bc+a.voltage.ca);
+        if(sBy==='vibration') return b.vibration - a.vibration;
+        return b.load - a.load;
+      };
+
+      const pins = list.filter(m=> isPinned(m.id)).sort((a,b)=> pinnedOrder.indexOf(String(a.id)) - pinnedOrder.indexOf(String(b.id)));
+      const rest = list.filter(m=> !isPinned(m.id)).sort(sortRest);
+      const finalList = pins.concat(rest);
+
+      grid.innerHTML = finalList.map(card).join('');
+      finalList.forEach(m=>{
+        const wrap = document.getElementById(`t-${m.id}`);
+        if(!wrap) return;
+        wrap.querySelector('[data-act="details"]')?.addEventListener('click',()=>openDetails(m.id));
+        wrap.querySelector('[data-act="freeze"]')?.addEventListener('click',()=>toggleFreeze(m.id));
+        wrap.querySelector('[data-act="pin"]')?.addEventListener('click',()=>togglePin(m.id));
+        drawSpark(m);
+      })
+    }
+
+    // Live update
+    const frozen = new Set();
+    function toggleFreeze(id){ id=String(id); if(frozen.has(id)) frozen.delete(id); else frozen.add(id); }
+
+    function pushHistory(m){
+      const vavg = (m.voltage.ab+m.voltage.bc+m.voltage.ca)/3;
+      const h = m.hist; const limit=N_HISTORY;
+      const arrs = [
+        ['p', m.power.kw], ['t', m.temp.core], ['o', m.temp.oil], ['v', vavg],
+        ['va', m.voltage.phase.a], ['vb', m.voltage.phase.b], ['vc', m.voltage.phase.c],
+        ['fa', m.freq.a], ['fb', m.freq.b], ['fc', m.freq.c], ['r', m.vibration]
+      ];
+      arrs.forEach(([k,val])=>{ h[k].push(val); if(h[k].length>limit) h[k].shift(); });
+    }
+
+    function tick(){
+      const now = Date.now();
+      transformers.forEach(m=>{
+        if(!m[DEMO_FLAG]) return;
+        if(frozen.has(String(m.id))) return;
+        
+        m.voltage.ab = round(clamp(m.voltage.ab + rnd(2), 360, 460));
+        m.voltage.bc = round(clamp(m.voltage.bc + rnd(2), 360, 460));
+        m.voltage.ca = round(clamp(m.voltage.ca + rnd(2), 360, 460));
+        m.voltage.phase.a = round(clamp(m.voltage.phase.a + rnd(1.5), 200, 260));
+        m.voltage.phase.b = round(clamp(m.voltage.phase.b + rnd(1.5), 200, 260));
+        m.voltage.phase.c = round(clamp(m.voltage.phase.c + rnd(1.5), 200, 260));
+        m.current.a  = round(clamp(m.current.a  + rnd(2),  10, 250));
+        m.current.b  = round(clamp(m.current.b  + rnd(2),  10, 250));
+        m.current.c  = round(clamp(m.current.c  + rnd(2),  10, 250));
+        const pf = clamp(m.power.pf + rnd(.01), 0.7, 0.99);
+        const vavg = (m.voltage.ab+m.voltage.bc+m.voltage.ca)/3;
+        const iavg = (m.current.a+m.current.b+m.current.c)/3;
+        const pkw  = (vavg*Math.sqrt(3)*iavg*pf)/1000;
+        m.power = {kw:round1(pkw), kva:round1(pkw/pf), pf:round1(pf)};
+        m.freq.a = round1(clamp(m.freq.a + rnd(.03), 49.5, 50.5));
+        m.freq.b = round1(clamp(m.freq.b + rnd(.03), 49.5, 50.5));
+        m.freq.c = round1(clamp(m.freq.c + rnd(.03), 49.5, 50.5));
+
+        m.temp.ambient = round1(clamp(m.temp.ambient + rnd(.2), 20, 50));
+        m.temp.core    = round1(clamp(m.temp.core    + rnd(.4), 40, 110));
+        m.temp.oil     = round1(clamp(m.temp.oil     + rnd(.3), 40, 110));
+        m.vibration    = round1(clamp(m.vibration   + rnd(.2), 0.2, 12));
+        m.load         = clamp(round((m.power.kw/(250*3))*100), 0, 120);
+
+        m.lastSeen = now; m.stale = false; m.status = computeStatus(m);
+        pushHistory(m); 
+        if(currentDetailsId===m.id) refreshDetailsById();
+      });
+      render();
+    }
+
+    function watchdog(){
+      const now = Date.now();
+      let changed=false;
+      transformers.forEach(m=>{
+        if(m[DEMO_FLAG]){ m.stale=false; return; }
+        if(frozen.has(String(m.id))) { m.stale=false; return; }
+        const was = m.stale;
+        m.stale = (now - (m.lastSeen||0)) > STALE_MS;
+        const prevStatus = m.status;
+        m.status = computeStatus(m);
+        if(was!==m.stale || prevStatus!==m.status) changed=true;
+      });
+      if(changed){ render(); if(currentDetailsId) refreshDetailsById(); }
+    }
+
+    function drawSpark(m){
+      const canvas = document.getElementById(`sp-${m.id}`);
+      if(!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0,0,W,H);
+      ctx.globalAlpha=0.3; ctx.beginPath(); ctx.moveTo(0,H-12); ctx.lineTo(W,H-12); ctx.strokeStyle='#556'; ctx.stroke(); ctx.globalAlpha=1;
+      const data = m.hist.p; const min = Math.min(...data), max=Math.max(...data), span = Math.max(1, max-min);
+      ctx.beginPath(); data.forEach((v,i)=>{ const x=i*(W/(data.length-1)); const y=H-((v-min)/span)*(H-6)-3; if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+      ctx.lineWidth=2; ctx.strokeStyle='#38bdf8'; ctx.stroke();
+    }
+
+    // Details Modal
+    const dlg = document.getElementById('details');
+
+    function refreshDetailsById(){
+      if(!currentDetailsId) return;
+      const m = transformers.find(t=>t.id===currentDetailsId); if(!m) return;
+      document.getElementById('dName').textContent = m.name + ' – ' + (m.status==='ok'?'OK':m.status.toUpperCase());
+      document.getElementById('dLocation').textContent = m.location;
+      document.getElementById('dMeta').innerHTML = `
+        <span class="pill">Uavg: ${round((m.voltage.ab+m.voltage.bc+m.voltage.ca)/3)} V</span>
+        <span class="pill">Iavg: ${round((m.current.a+m.current.b+m.current.c)/3)} A</span>
+        <span class="pill">P: ${m.power.kw} kW</span>
+        <span class="pill">PF: ${m.power.pf}</span>
+        <span class="pill">Nhiệt máy: ${m.temp.core}°C</span>
+        <span class="pill">Dầu: ${m.temp.oil}°C</span>
+        <span class="pill">Môi trường: ${m.temp.ambient}°C</span>
+        <span class="pill">Độ rung: ${m.vibration} mm/s</span>
+        <span class="pill">Tải: ${m.load}%</span>
+      `;
+      document.getElementById('phaseKVF').innerHTML = `
+        <div class="box"><div class="key">Va (V)</div><div class="val">${m.voltage.phase.a}</div></div>
+        <div class="box"><div class="key">Vb (V)</div><div class="val">${m.voltage.phase.b}</div></div>
+        <div class="box"><div class="key">Vc (V)</div><div class="val">${m.voltage.phase.c}</div></div>
+        <div class="box"><div class="key">Fa (Hz)</div><div class="val">${m.freq.a}</div></div>
+        <div class="box"><div class="key">Fb (Hz)</div><div class="val">${m.freq.b}</div></div>
+        <div class="box"><div class="key">Fc (Hz)</div><div class="val">${m.freq.c}</div></div>
+      `;
+      drawChart('chPower', m.hist.p, 'Công suất (kW)');
+      drawChart('chTemp',  m.hist.t, 'Nhiệt độ máy (°C)');
+      drawChart('chOil',   m.hist.o, 'Nhiệt độ dầu (°C)');
+      drawChart('chVolt',  m.hist.v, 'Điện áp dây-dây TB (V)');
+      drawChartLines('chPhaseV', [m.hist.va, m.hist.vb, m.hist.vc], ['Va','Vb','Vc'], 'Điện áp từng pha (V)');
+      drawChartLines('chPhaseF', [m.hist.fa, m.hist.fb, m.hist.fc], ['Fa','Fb','Fc'], 'Tần số từng pha (Hz)');
+    }
+
+    function openDetails(id){
+      currentDetailsId = id;
+      refreshDetailsById();
+      dlg.showModal();
+    }
+    
+    function closeDetails(){ dlg.close(); currentDetailsId = null; }
+    window.closeDetails = closeDetails;
+
+    function drawChart(id, data, label){
+      const c = document.getElementById(id); 
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const W=c.width, H=c.height; ctx.clearRect(0,0,W,H);
+      ctx.strokeStyle='rgba(255,255,255,.15)'; ctx.lineWidth=1; ctx.beginPath();
+      ctx.moveTo(34,10); ctx.lineTo(34,H-24); ctx.lineTo(W-10,H-24); ctx.stroke();
+      const min = Math.min(...data), max=Math.max(...data), span = Math.max(1, max-min);
+      ctx.beginPath(); data.forEach((v,i)=>{ const x=34+i*((W-44)/(data.length-1)); const y=(H-24)-((v-min)/span)*(H-44); if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+      ctx.lineWidth=2; ctx.strokeStyle='#22d3ee'; ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,.8)'; ctx.font='12px system-ui'; ctx.fillText(label, 40, 18);
+      ctx.fillStyle='rgba(255,255,255,.6)'; ctx.fillText('min: '+round1(min)+'   max: '+round1(max), 40, H-8);
+    }
+
+    function drawChartLines(id, seriesArr, labelsArr, title){
+      const c = document.getElementById(id); 
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const W=c.width, H=c.height; ctx.clearRect(0,0,W,H);
+      ctx.strokeStyle='rgba(255,255,255,.15)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(34,10); ctx.lineTo(34,H-24); ctx.lineTo(W-10,H-24); ctx.stroke();
+      const all = seriesArr.flat(); const min = Math.min(...all), max=Math.max(...all), span = Math.max(1, max-min);
+      const colors = ['#60a5fa', '#34d399', '#fbbf24'];
+      seriesArr.forEach((data,si)=>{
+        ctx.beginPath(); data.forEach((v,i)=>{ const x=34+i*((W-44)/(data.length-1)); const y=(H-24)-((v-min)/span)*(H-44); if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+        ctx.lineWidth=2; ctx.strokeStyle=colors[si%colors.length]; ctx.stroke();
+      });
+      ctx.fillStyle='rgba(255,255,255,.85)'; ctx.font='12px system-ui'; ctx.fillText(title, 40, 18);
+      labelsArr.forEach((lb, i)=>{ const y=18; const x=40+140*i; ctx.fillStyle=colors[i]; ctx.fillRect(x+80, y-9, 18, 3); ctx.fillStyle='rgba(255,255,255,.7)'; ctx.fillText(lb, x+102, y-6); });
+      ctx.fillStyle='rgba(255,255,255,.6)'; ctx.fillText('min: '+round1(min)+'   max: '+round1(max), 40, H-8);
+    }
+
+    // Theme toggle
+    document.getElementById('toggleLight')?.addEventListener('click',()=>{
+      const light = document.body.dataset.light==='1';
+      document.body.dataset.light = light ? '0':'1';
+      if(!light){
+        document.documentElement.style.setProperty('--bg','#F7FAFF');
+        document.documentElement.style.setProperty('--surface','#FFFFFF');
+        document.documentElement.style.setProperty('--card','#FFFFFF');
+        document.documentElement.style.setProperty('--text','#0f172a');
+        document.documentElement.style.setProperty('--muted','#475569');
+        document.documentElement.style.setProperty('--border','rgba(0,0,0,.08)');
+        document.documentElement.style.setProperty('--shadow','0 10px 30px rgba(0,0,0,.08)');
+      } else {
+        document.documentElement.style.setProperty('--bg','#0b1220');
+        document.documentElement.style.setProperty('--surface','#0f172a');
+        document.documentElement.style.setProperty('--card','#0e1626');
+        document.documentElement.style.setProperty('--text','#e5e7eb');
+        document.documentElement.style.setProperty('--muted','#93a4b8');
+        document.documentElement.style.setProperty('--border','rgba(255,255,255,.08)');
+        document.documentElement.style.setProperty('--shadow','0 12px 32px rgba(0,0,0,.25)');
+      }
+    });
+
+    // Add demo transformers
+    document.getElementById('addFake')?.addEventListener('click',()=>{
+      const maxNum = transformers.reduce((mx,t)=> isFinite(+t.id)? Math.max(mx,+t.id): mx, 0);
+      const id = maxNum + 1;
+      const demo = makeTransformer(id, 'MBA-'+String(id).padStart(2,'0'), 'Khu mới #' + id);
+      demo[DEMO_FLAG] = true;
+      transformers.push(demo);
+      render();
+    });
+
+    function initializeDashboard() {
+      // Add some initial demo data
+      for(let i = 1; i <= 3; i++) {
+        const demo = makeTransformer(i, 'MBA-'+String(i).padStart(2,'0'), 'Khu ' + i);
+        demo[DEMO_FLAG] = true;
+        transformers.push(demo);
+      }
+      
+      render();
+      TICK_TIMER = setInterval(tick, 1000);
+      WATCHDOG_TIMER = setInterval(watchdog, 500);
+      
+      if (dlg) {
+        dlg.addEventListener('close', ()=>{ currentDetailsId = null; });
+      }
+    }
+
+    // Cleanup on logout
+    function cleanup() {
+      if (TICK_TIMER) clearInterval(TICK_TIMER);
+      if (WATCHDOG_TIMER) clearInterval(WATCHDOG_TIMER);
+      transformers = [];
+      currentDetailsId = null;
+    }
+
+    // Add cleanup to logout
+    const originalLogout = logoutBtn.onclick;
+    logoutBtn.onclick = () => {
+      cleanup();
+      if (originalLogout) originalLogout();
+    };
+  </script>
+</body>
+</html>
